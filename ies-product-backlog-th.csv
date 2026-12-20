@@ -1,0 +1,85 @@
+ies-product-backlog-th
+Issue,Title,Labels,Epic,Release,MoSCoW,Refinement,Size,Sprint,Body
+1,"Repository, branch protection และ CI pipeline",role:devops,Platform and security foundation,Release 1,Must,Ready,3,Sprint 0,"ในฐานะทีมพัฒนา เราต้องการ branch main ที่ถูกป้องกันและ CI pipeline เพื่อให้ทุกการเปลี่ยนแปลงถูกตรวจก่อน merge
+
+Acceptance criteria
+- Given มีการเปิด pull request, When CI ทำงาน, Then lint และ unit test ถูกรันและผลแสดงบน pull request
+- Given pull request มี check ที่ล้มเหลวหรือยังไม่มีผู้รีวิว, When มีคนพยายาม merge เข้า main, Then การ merge ถูกบล็อก"
+2,"Walking skeleton: web app, API และฐานข้อมูลที่ deploy บน staging",role:devops,Platform and security foundation,Release 1,Must,Ready,5,Sprint 0,"ในฐานะ client ฉันต้องการเปิด IES ที่ที่อยู่ staging เพื่อดูว่าระบบทำงานอยู่
+
+Acceptance criteria
+- Given ที่อยู่ staging, When client เปิดเว็บ, Then หน้าแรกโหลดขึ้นและ API health check ตอบ OK พร้อมตรวจการเชื่อมต่อฐานข้อมูล
+- Given เชื่อมต่อฐานข้อมูลไม่ได้, When เรียก health check, Then ได้สถานะ error และหน้าเว็บแสดง 'Service unavailable' แทนหน้าว่าง"
+3,ยืนยันขั้นตอนของเส้นทางและกฎการส่งกลับ (swimlane),"discovery,role:po",Review workflow and role management,Release 1,Must,Not yet refined,,Sprint 0,"คำถาม: client update 11 ธ.ค. (ข้อ 4 และ 9.4) ระบุขั้นตอนและบอกว่าศูนย์แก้เรื่องที่ถูกส่งกลับเบื้องหลังหลังพ้นขั้นของศูนย์ swimlane ของเราตรงกับที่ client บอกหรือไม่ รวมถึงภาควิชาและศูนย์เห็นคำขอพร้อมกันแต่ภาควิชาดำเนินการก่อน (คำถามที่ยังเปิด 1 และ 5, ความเสี่ยง 5) ต้องการคำตอบภายใน: Sprint 0 ก่อนส่ง SRDS Part 1"
+4,ยืนยันรายการประเภทการเดินทางให้ครบ,"discovery,role:po",Travel request submission,Release 1,Must,Not yet refined,,Sprint 0,"คำถาม: client update (ข้อ 8.8) ระบุ 6 ประเภท (Conference, Workshop, Short term Exchange, Co-op, Research, Study Visit) และระบุว่ายังไม่ครบ มีประเภทอื่นอีกหรือไม่ รายการเอกสารเหมือนกันทุกประเภท (ข้อ 8.1) (คำถามที่ยังเปิด 2, ความเสี่ยง 2) ขอจาก client"
+5,ทดสอบ main document ตัวอย่างใน e-doc,"spike,role:arch",Main document generation,Release 1,Must,Not yet refined,,Sprint 0,"คำถาม: IES ไม่เชื่อมกับ e-doc (client update ข้อ 9.5) ศูนย์จึงอัปโหลด main document เอง e-doc รับ main document ที่มีลิงก์ไปยังเอกสารแนบหรือไม่ และมีข้อจำกัดด้านรูปแบบและขนาดอย่างไร (ความเสี่ยง 1, assumption 1) กรอบเวลา: 1 วัน โดยใช้ตัวทดสอบ e-doc จาก client"
+6,ยืนยันวิธีที่เจ้าหน้าที่มหาวิทยาลัยเปิดลิงก์เอกสารแนบโดยไม่มีบัญชี IES,"discovery,role:po",Main document generation,Release 1,Must,Not yet refined,,Sprint 0,"คำถาม: client update ระบุว่าเฉพาะแอดมินศูนย์ให้สิทธิ์ดูไฟล์แก่บัญชีอื่นได้ (P1-F20) แต่ไม่ได้บอกว่าเจ้าหน้าที่มหาวิทยาลัยและอธิการบดีเปิดลิงก์เอกสารแนบจาก e-doc อย่างไรเมื่อไม่มีบัญชี IES (คำถามที่ยังเปิด 7, PDPA)"
+7,เข้าสู่ระบบด้วย CMU Account ผ่าน interface ที่เปลี่ยนได้,role:devops,Platform and security foundation,Release 1,Must,Ready,3,Sprint 1,"ในฐานะนักศึกษา ฉันต้องการเข้าสู่ระบบด้วย CMU Account เพื่อให้เฉพาะฉันเห็นคำขอของฉัน
+
+Acceptance criteria
+- Given ฉันยังไม่ได้เข้าสู่ระบบ, When เปิดหน้า IES ใด ๆ, Then ถูกส่งไปหน้าเข้าสู่ระบบ
+- Given CMU Account ที่ถูกต้อง (ใช้ mock ตอนพัฒนา), When เข้าสู่ระบบ, Then เห็นหน้าคำขอของฉันพร้อมชื่อ
+- Given การเข้าสู่ระบบล้มเหลวหรือถูกยกเลิก, When กลับมาที่ IES, Then เห็นข้อความผิดพลาดและไม่มี session ถูกสร้าง"
+8,ตรวจสิทธิ์ตามบทบาทฝั่งเซิร์ฟเวอร์ (นักศึกษา ภาควิชา International Center admin),role:arch,Review workflow and role management,Release 1,Must,Ready,5,Sprint 1,"ในฐานะเจ้าของระบบ ฉันต้องการให้ทุกคำขอและไฟล์ถูกตรวจสิทธิ์ตามบทบาท เพื่อไม่ให้ข้อมูลหนังสือเดินทางและวีซ่าถูกเปิดเผยแก่ผู้ที่ไม่ควรเห็น
+
+Acceptance criteria
+- Given ฉันเป็นนักศึกษา, When เปิดคำขอของคนอื่นด้วยที่อยู่ตรง ๆ, Then เซิร์ฟเวอร์ตอบ 403 และไม่ส่งข้อมูล
+- Given ฉันเป็นเจ้าหน้าที่ภาควิชา, When เปิดคำขอของภาควิชาตัวเอง, Then เห็นคำขอนั้นได้
+- Given ฉันเป็นเจ้าหน้าที่ภาควิชา, When เปิดคำขอของภาควิชาอื่น, Then เซิร์ฟเวอร์ตอบ 403"
+9,สร้างและบันทึกคำขอเดินทางแบบร่าง,,Travel request submission,Release 1,Must,Ready,3,Sprint 1,"ในฐานะนักศึกษา ฉันต้องการสร้างคำขอเดินทาง เพื่อให้เจ้าหน้าที่ทราบการเดินทางของฉัน
+
+Acceptance criteria
+- Given ฉันเข้าสู่ระบบแล้ว, When เลือกประเภทการเดินทาง กรอกปลายทาง วันเดินทาง และวัตถุประสงค์ แล้วกดบันทึก, Then คำขอสถานะ 'Draft' ปรากฏในรายการของฉัน
+- Given ช่องที่จำเป็นว่างหรือวันกลับก่อนวันไป, When กดบันทึก, Then เห็นข้อผิดพลาดที่ช่องนั้นและไม่มีการบันทึก"
+10,Checklist เอกสาร รายการเดียวสำหรับทุกประเภทการเดินทาง เก็บเป็นข้อมูลที่แก้ไขได้,,Travel request submission,Release 1,Must,Ready,3,Sprint 1,"ในฐานะนักศึกษา ฉันต้องการเห็นว่าการเดินทางของฉันต้องใช้เอกสารอะไรบ้าง เพื่อไม่ต้องถามเจ้าหน้าที่
+
+Acceptance criteria
+- Given ฉันสร้างคำขอประเภทการเดินทางใดก็ได้, When เปิดคำขอ, Then เห็นเอกสารที่ต้องใช้ชุดเดียวกัน 7 รายการ (client update ข้อ 8.1) แต่ละรายการสถานะ 'Missing'
+- Given เอกสารที่จำเป็นยังเป็น 'Missing', When พยายามไปขั้นถัดไป, Then ยังอยู่ขั้นเดิมและเห็นว่าขาดเอกสารใด"
+11,อัปโหลดเอกสารแนบครั้งเดียวไปยังพื้นที่เก็บส่วนตัว,,Travel request submission,Release 1,Must,Ready,5,Sprint 1,"ในฐานะนักศึกษา ฉันต้องการอัปโหลดแต่ละเอกสารเพียงครั้งเดียว เพื่อไม่ต้องอัปโหลดซ้ำในขั้นตอนถัดไป
+
+Acceptance criteria
+- Given คำขอของฉันเป็น Draft, When อัปโหลดไฟล์ PDF หรือ JPG ไม่เกิน 10 MB ให้รายการใน checklist, Then ไฟล์ปรากฏพร้อมสถานะ 'Uploaded' (ขีดจำกัด 10 MB รอยืนยันกับ client)
+- Given อัปโหลดไฟล์ชนิดอื่นหรือใหญ่เกิน 10 MB, When กด Upload, Then เห็นข้อความ 'ชนิดหรือขนาดไฟล์ไม่ได้รับอนุญาต' และไม่มีการบันทึก
+- Given ผู้ที่ไม่มีสิทธิ์เปิดที่อยู่ของไฟล์, When เซิร์ฟเวอร์ตรวจสิทธิ์, Then ตอบ 403 และไม่ส่งไฟล์"
+12,ส่งคำขอไปยังภาควิชา,,Travel request submission,Release 1,Must,Ready,2,Sprint 1,"ในฐานะนักศึกษา ฉันต้องการส่งคำขอ เพื่อให้ภาควิชาตรวจได้
+
+Acceptance criteria
+- Given ทุกรายการที่จำเป็นใน checklist มีไฟล์, When กด Submit, Then สถานะเป็น 'Submitted to department' และแก้ไฟล์ไม่ได้อีก
+- Given รายการที่จำเป็นยังไม่มีไฟล์, When กด Submit, Then เห็นว่าขาดเอกสารใดและสถานะยังเป็น 'Draft'"
+13,ดูคำขอของฉันและสถานะ,,Travel request submission,Release 1,Must,Ready,2,Sprint 1,"ในฐานะนักศึกษา ฉันต้องการดูคำขอของฉันและสถานะ เพื่อรู้ว่าแต่ละคำขออยู่ขั้นตอนไหน
+
+Acceptance criteria
+- Given ฉันมี 3 คำขอ, When เปิด 'My requests', Then เห็นเฉพาะคำขอของฉัน พร้อมประเภทการเดินทาง วันที่ และสถานะ
+- Given ฉันยังไม่มีคำขอ, When เปิด 'My requests', Then เห็นข้อความว่างและปุ่ม 'Create request'"
+14,เก็บเอกสารแนบแบบส่วนตัวและเปิดผ่านลิงก์ที่มีอายุจำกัด,"spike,role:arch",Platform and security foundation,Release 1,Must,Not yet refined,,Sprint 1,"คำถาม: เก็บเอกสารแนบในพื้นที่ส่วนตัวและเปิดผ่านลิงก์ที่มีอายุจำกัดได้หรือไม่ รวมถึงสำหรับเจ้าหน้าที่ที่ไม่มีบัญชี IES (ความเสี่ยง 3, คำถามที่ยังเปิด 7) กรอบเวลา: 2 วัน ต้องการคำตอบภายใน: Sprint 1"
+15,เชื่อมต่อการเข้าสู่ระบบ CMU Account จริง,"spike,role:devops",Platform and security foundation,Release 1,Must,Not yet refined,,Sprint 1,คำถาม: IES ต้องใช้โปรโตคอลและขั้นตอนอนุมัติใดของ CMU Account เพื่อสลับจาก mock sign-in ได้ก่อน Release 1 (ความเสี่ยง 4) กรอบเวลา: 2 วัน ต้องการคำตอบภายใน: Sprint 1
+16,สร้างโมเดลเส้นทางการตรวจเป็น state machine ที่กำหนดค่าได้,"spike,role:arch",Review workflow and role management,Release 1,Must,Not yet refined,,Sprint 1,คำถาม: เก็บเส้นทาง สถานะ และกฎการส่งกลับเป็น configuration ได้หรือไม่ เพื่อให้การเปลี่ยนหลังยืนยันกับ client ไม่ต้องเขียนใหม่ (ความเสี่ยง 5) กรอบเวลา: 2 วัน ต้องการคำตอบภายใน: Sprint 1
+17,เจ้าหน้าที่ภาควิชาเห็นคิวคำขอที่ส่งมา,,Review workflow and role management,Release 1,Must,Not yet refined,,Sprint 2,เจ้าหน้าที่ภาควิชาเห็นคำขอที่ส่งมาของภาควิชาตนเอง
+18,เจ้าหน้าที่ภาควิชาอนุมัติหรือส่งกลับคำขอพร้อมเหตุผล,,Review workflow and role management,Release 1,Must,Not yet refined,,Sprint 2,อนุมัติ: ส่งต่อให้ International Center ส่งกลับ: คืนให้นักศึกษาพร้อมเหตุผล
+19,International Center เห็นคิวและตรวจเอกสาร,,Review workflow and role management,Release 1,Must,Not yet refined,,Sprint 2,ศูนย์เปิดดูเอกสารแนบแต่ละไฟล์ภายใน IES โดยไม่ต้องอัปโหลดซ้ำ
+20,International Center อนุมัติหรือส่งกลับคำขอพร้อมเหตุผล,,Review workflow and role management,Release 1,Must,Not yet refined,,Sprint 2,การส่งกลับภายใน IES ไปที่นักศึกษาพร้อมเหตุผล
+21,นักศึกษาส่งใหม่เฉพาะไฟล์ที่ถูกส่งกลับ,,Travel request submission,Release 1,Must,Not yet refined,,Sprint 2,อัปโหลดใหม่เฉพาะไฟล์ที่ถูกส่งกลับ ไฟล์ที่ผ่านแล้วคงอยู่ (success metric 1)
+22,สร้าง main document พร้อมลิงก์ไปยังเอกสารแนบทั้งหมด,,Main document generation,Release 1,Must,Not yet refined,,Sprint 2,main document หนึ่งฉบับต่อคำขอที่ผ่านการตรวจของ International Center (success metric 2)
+23,Admin กำหนดบทบาทให้ผู้ใช้,,Review workflow and role management,Release 1,Must,Not yet refined,,Sprint 2,Admin ให้หรือถอนบทบาทของภาควิชาและ International Center
+24,การควบคุมการเข้าถึงและข้อมูลส่วนบุคคลตาม PDPA,"nfr,role:qa",Platform and security foundation,Release 1,Must,Not yet refined,,Sprint 2,เกณฑ์ที่วัดได้: การทดสอบอัตโนมัติด้านสิทธิ์ตามบทบาทและเส้นทางผ่าน 100% (นักศึกษาเปิดคำขอหรือไฟล์ของคนอื่นไม่ได้) เอกสารแนบอยู่ในพื้นที่ส่วนตัวเท่านั้น ใช้ข้อมูลสมมติเท่านั้น ต้องการภายใน: Sprint 2
+25,ตรวจ requirement P1-F9 ที่หายไปใน client update,"discovery,role:po",Travel request submission,Release 1,Should,Not yet refined,,Sprint 0,คำถาม: requirement P1-F9 หายไประหว่าง F8 และ F10 ถูกตัดออกหรือตกหล่น (คำถามที่ยังเปิด 11) ต้องการคำตอบภายใน: Sprint 0
+26,ยืนยันว่าเว็บไซต์แบบ responsive เพียงพอ (ไม่ต้องมีแอปมือถือ),"discovery,role:po",Platform and security foundation,Release 1,Should,Not yet refined,,Sprint 0,คำถาม: เว็บไซต์แบบ responsive เพียงพอหรือไม่ โดยไม่ต้องมี native mobile app (assumption 6) ต้องการคำตอบภายใน: Sprint 0
+27,ยืนยันว่า International Center แก้ไขหรือแทนที่ไฟล์ได้หรือไม่เมื่อแก้คำขอที่ถูกส่งกลับ,"discovery,role:po",Review workflow and role management,Release 1,Should,Not yet refined,,Sprint 1,คำถาม: client update (ข้อ 9.4) ระบุว่าศูนย์แก้เรื่องที่ถูกส่งกลับเบื้องหลังหลังพ้นขั้นของศูนย์ ศูนย์ต้องแก้ไขหรือแทนที่ไฟล์ใน IES เพื่อการนี้หรือไม่ และต้องบันทึก log หรือไม่ (คำถามที่ยังเปิด 10) ต้องการคำตอบภายใน: Sprint 1
+28,ยืนยันวิธีที่ผู้ปกครองยืนยันหนังสือยินยอมโดยไม่มี CMU Account,"discovery,role:po",Travel request submission,Release 1,Should,Not yet refined,,Sprint 1,คำถาม: ผู้ปกครองยืนยันหนังสือยินยอม (ชื่อและเวลา) อย่างไรเมื่อไม่มี CMU Account (คำถามที่ยังเปิด 8) ต้องการคำตอบภายใน: Sprint 1
+29,แบบฟอร์มหนังสือยินยอมผู้ปกครองพร้อมการยืนยัน,,Travel request submission,Release 1,Should,Not yet refined,,Sprint 2,ขึ้นกับคำตอบของ item ยืนยันวิธีที่ผู้ปกครองยืนยันหนังสือยินยอม
+30,ส่งออกเอกสารแนบเป็นไฟล์แยกหรือ ZIP,,Main document generation,Release 1,Should,Not yet refined,,Sprint 2,ตัวสำรองหาก e-doc ปฏิเสธ main document (ความเสี่ยง 1)
+31,Audit log ว่าใครตรวจหรือส่งอะไร เมื่อไร,,Review workflow and role management,Release 1,Should,Not yet refined,,Sprint 2,เก็บผู้ใช้ เวลา และผลลัพธ์ของทุกการตรวจ (success metric 4)
+32,เวลาตอบสนองของหน้าเว็บ,"nfr,role:qa",Platform and security foundation,Release 1,Should,Not yet refined,,Sprint 2,เกณฑ์ที่วัดได้: 95% ของการโหลดหน้าไม่เกิน 3 วินาที และอัปโหลดไฟล์ 5 MB เสร็จไม่เกิน 10 วินาที บน staging กับผู้ทดสอบ 20 คน ต้องการภายใน: Sprint 2
+33,การสแกนความปลอดภัยใน CI,"nfr,role:devops",Platform and security foundation,Release 1,Should,Not yet refined,,Sprint 2,เกณฑ์ที่วัดได้: สแกน dependency และ secret ทุก pull request ไม่มีปัญหาระดับสูงหรือวิกฤตค้างอยู่ ณ tag Release 1 และ Release 2 ต้องการภายใน: Sprint 2
+34,ยืนยันการบันทึกสถานะระดับมหาวิทยาลัยด้วยมือและผู้ที่ต้องได้รับแจ้ง,"discovery,role:po",Approval result return,Release 2,Must,Not yet refined,,Sprint 2,คำถาม: บันทึกความคืบหน้าระดับมหาวิทยาลัย (เลข e-doc และสถานะ) ด้วยมือได้หรือไม่ และต้องแจ้งผลทั้งภาควิชาและนักศึกษาหรือไม่ (assumption 3 และ 4) ต้องการคำตอบภายใน: Sprint 2
+35,International Center บันทึกสถานะระดับมหาวิทยาลัยด้วยมือ,,Approval result return,Release 2,Must,Not yet refined,,Sprint 3,ศูนย์กรอกเลข e-doc และสถานะ
+36,ส่งผลอนุมัติกลับให้ภาควิชาและนักศึกษา,,Approval result return,Release 2,Must,Not yet refined,,Sprint 3,ภาควิชาและนักศึกษาเห็นผลสุดท้ายใน IES
+37,อีเมลแจ้งเตือนเมื่อสถานะคำขอเปลี่ยน,,"Status timeline, notifications and dashboard",Release 2,Must,Not yet refined,,Sprint 4,ส่งถึงนักศึกษาและผู้ตรวจคนถัดไป
+38,Timeline สถานะทุกขั้นตอนของคำขอ,,"Status timeline, notifications and dashboard",Release 2,Must,Not yet refined,,Sprint 4,นักศึกษาเห็นแต่ละขั้นตอนพร้อมวันที่และผล
+39,สลับภาษาไทยและอังกฤษ รวม checklist และอีเมล,,Bilingual interface,Release 2,Must,Not yet refined,,Sprint 4,หน้าจอทั้งระบบเป็นภาษาไทยหรืออังกฤษ
+40,ยืนยันว่านักศึกษาต่างชาติต้องการหน้าจอภาษาไทยและอังกฤษ,"discovery,role:po",Bilingual interface,Release 2,Should,Not yet refined,,Sprint 3,คำถาม: นักศึกษาต่างชาติต้องการทั้งสองภาษาหรือไม่ และต้องแปลข้อความใดบ้าง (assumption 5) ต้องการคำตอบภายใน: Sprint 3
+41,Dashboard ของ International Center แสดงคำขอตามขั้นตอน,,"Status timeline, notifications and dashboard",Release 2,Should,Not yet refined,,Sprint 4,จำนวนคำขอตามขั้นตอนและเวลารอ
+42,การเข้าถึง (accessibility) ของหน้าหลัก,"nfr,role:qa",Platform and security foundation,Release 2,Should,Not yet refined,,Sprint 4,เกณฑ์ที่วัดได้: คะแนน Lighthouse accessibility อย่างน้อย 90 ใน 5 หน้าหลักทั้งภาษาไทยและอังกฤษ และทำขั้นตอนส่งคำขอด้วยคีย์บอร์ดอย่างเดียวได้ ต้องการภายใน: Sprint 4
+43,รวมคำขอของโครงการเดียวกันเป็น main document เดียว,,Main document generation,Later,Won't,Not yet refined,,,client เลื่อนไว้ เก็บไว้สำหรับ release ในอนาคต
+44,การเชื่อมต่ออัตโนมัติกับ e-doc,,Main document generation,Later,Won't,Not yet refined,,,อยู่นอกขอบเขตภาคเรียนนี้ ศูนย์อัปโหลดเข้า e-doc ด้วยมือ
