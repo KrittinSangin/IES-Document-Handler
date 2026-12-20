@@ -3,7 +3,7 @@ Issue,Title,Labels,Epic,Release,MoSCoW,Refinement,Size,Sprint,Body
 1,"Repository, branch protection และ CI pipeline",role:devops,Platform and security foundation,Release 1,Must,Ready,3,Sprint 0,"ในฐานะทีมพัฒนา เราต้องการ branch main ที่ถูกป้องกันและ CI pipeline เพื่อให้ทุกการเปลี่ยนแปลงถูกตรวจก่อน merge
 
 Acceptance criteria
-- Given มีการเปิด pull request, When CI ทำงาน, Then lint และ unit test ถูกรันและผลแสดงบน pull request
+- Given มีการเปิด pull requests, When CI ทำงาน, Then lint และ unit test ถูกรันและผลแสดงบน pull request
 - Given pull request มี check ที่ล้มเหลวหรือยังไม่มีผู้รีวิว, When มีคนพยายาม merge เข้า main, Then การ merge ถูกบล็อก"
 2,"Walking skeleton: web app, API และฐานข้อมูลที่ deploy บน staging",role:devops,Platform and security foundation,Release 1,Must,Ready,5,Sprint 0,"ในฐานะ client ฉันต้องการเปิด IES ที่ที่อยู่ staging เพื่อดูว่าระบบทำงานอยู่
 
