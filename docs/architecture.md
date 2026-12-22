@@ -197,7 +197,9 @@ erDiagram
   }
 ```
 
-Schema file: to be added. API: to be added. Figma: to be added.
+- Schema file: db\schema.sql 
+- API: docs\api\openapi.yaml 
+- Figma: https://www.figma.com/board/8QPIMk2Wb2iJauc58uIXBY/SE-s-Design?node-id=0-1&t=ANAdSiaMueuSzzki-1
 
 ## 5. Decisions
 

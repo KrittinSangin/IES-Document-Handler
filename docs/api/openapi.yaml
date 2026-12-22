@@ -1,0 +1,970 @@
+openapi: 3.0.3
+info:
+  title: IES Travel Document System API
+  version: 0.1.0
+  description: |
+    REST API between the Next.js web app and the API server.
+    Login is through CMU Account (OpenID Connect); no passwords are stored.
+    Roles: student, department reviewer, center reviewer.
+    Every endpoint except the login ones needs a signed-in session.
+    Access is limited by role: students see their own data, department reviewers see
+    requests of their own department, and center reviewers see all requests.
+servers:
+  - url: http://localhost:3000/api
+    description: Local development
+  - url: https://[placeholder]/api
+    description: Staging (host to be named)
+tags:
+  - name: Authentication
+  - name: Users
+  - name: Lookup
+  - name: Documents
+  - name: Requests
+  - name: Request documents
+  - name: Reviews
+  - name: E-doc package
+  - name: Notifications
+  - name: Dashboard
+security:
+  - sessionCookie: []
+
+paths:
+  /auth/login:
+    get:
+      tags: [Authentication]
+      summary: Start login with CMU Account
+      security: []
+      responses:
+        '302':
+          description: Redirect to the CMU Account login page
+  /auth/callback:
+    get:
+      tags: [Authentication]
+      summary: Finish login and issue a session
+      security: []
+      parameters:
+        - { name: code, in: query, required: true, schema: { type: string } }
+        - { name: state, in: query, required: true, schema: { type: string } }
+      responses:
+        '302':
+          description: Session created, redirect to the web app
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: End the session
+      responses:
+        '204':
+          description: Signed out
+
+  /me:
+    get:
+      tags: [Users]
+      summary: Get my profile
+      responses:
+        '200':
+          description: The signed-in user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      tags: [Users]
+      summary: Update my profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProfileUpdate' }
+      responses:
+        '200':
+          description: Updated profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /users/{id}:
+    get:
+      tags: [Users]
+      summary: View a user (center reviewer only)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /reviewers:
+    get:
+      tags: [Users]
+      summary: List reviewers (center reviewer only)
+      responses:
+        '200':
+          description: Reviewer list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Reviewer' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Users]
+      summary: Create a reviewer account (center reviewer only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewerCreate' }
+      responses:
+        '201':
+          description: Reviewer created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reviewer' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /reviewers/{id}:
+    patch:
+      tags: [Users]
+      summary: Update a reviewer's level, status or unit (center reviewer only)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewerUpdate' }
+      responses:
+        '200':
+          description: Updated reviewer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reviewer' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /faculties:
+    get:
+      tags: [Lookup]
+      summary: List faculties
+      responses:
+        '200':
+          description: Faculty list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Faculty' }
+  /faculties/{id}:
+    get:
+      tags: [Lookup]
+      summary: Get one faculty
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The faculty
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Faculty' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /departments:
+    get:
+      tags: [Lookup]
+      summary: List departments
+      parameters:
+        - { name: faculty_id, in: query, required: false, schema: { type: integer } }
+      responses:
+        '200':
+          description: Department list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Department' }
+  /centers:
+    get:
+      tags: [Lookup]
+      summary: List centers
+      responses:
+        '200':
+          description: Center list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Center' }
+  /request-types:
+    get:
+      tags: [Lookup]
+      summary: List valid request types
+      responses:
+        '200':
+          description: Valid ReqType values
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RequestType' }
+
+  /me/documents:
+    post:
+      tags: [Documents]
+      summary: Upload a PDF (student)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, doc_type]
+              properties:
+                file: { type: string, format: binary }
+                doc_type: { type: string }
+                title: { type: string }
+      responses:
+        '201':
+          description: Document stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          description: File too large
+    get:
+      tags: [Documents]
+      summary: List my documents (student)
+      parameters:
+        - { name: doc_type, in: query, required: false, schema: { type: string } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Document' }
+  /documents/{id}:
+    get:
+      tags: [Documents]
+      summary: Get document information only (owner or permitted reviewer)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Document information
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Documents]
+      summary: Change title or type (student)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                doc_type: { type: string }
+      responses:
+        '200':
+          description: Updated document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags: [Documents]
+      summary: Delete a document (student)
+      description: Returns 409 if the document is attached to a submitted request.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Deleted
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /documents/{id}/file:
+    get:
+      tags: [Documents]
+      summary: Stream the PDF (owner or permitted reviewer)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The PDF file
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /documents/{id}/access:
+    post:
+      tags: [Documents]
+      summary: Grant a reviewer the right to view a document (center reviewer only)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reviewer_id]
+              properties:
+                reviewer_id: { type: integer }
+      responses:
+        '201':
+          description: Right granted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentAccess' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /documents/{id}/access/{reviewer_id}:
+    delete:
+      tags: [Documents]
+      summary: Remove a viewing right (center reviewer only)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - { name: reviewer_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '204':
+          description: Right removed
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /requests:
+    post:
+      tags: [Requests]
+      summary: Create a request draft (student)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestInput' }
+      responses:
+        '201':
+          description: Draft created, ReqID issued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Request' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    get:
+      tags: [Requests]
+      summary: List requests (limited by role)
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string } }
+        - { name: type, in: query, required: false, schema: { $ref: '#/components/schemas/RequestType' } }
+        - { name: department_id, in: query, required: false, schema: { type: integer } }
+        - { name: sort, in: query, required: false, schema: { type: string, example: '-submit_date' } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Request' }
+  /requests/{id}:
+    get:
+      tags: [Requests]
+      summary: Get a request with status, reviews and e-doc information (limited by role)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The request
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RequestDetail' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Requests]
+      summary: Edit while draft or returned (student)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestInput' }
+      responses:
+        '200':
+          description: Updated request
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Request' }
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Requests]
+      summary: Cancel a request, only while draft or submitted (student)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Cancelled
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /requests/{id}/submit:
+    post:
+      tags: [Requests]
+      summary: Move a draft to submitted (student)
+      description: Creates the pending department review and generates the main document.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Submitted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Request' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /requests/{id}/resubmit:
+    post:
+      tags: [Requests]
+      summary: Resubmit after fixing returned files (student)
+      description: The request re-enters at the department.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Resubmitted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Request' }
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /requests/{id}/history:
+    get:
+      tags: [Requests]
+      summary: Status log (limited by role)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Status changes, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StatusChange' }
+  /requests/{id}/header-number:
+    patch:
+      tags: [Requests]
+      summary: Set the header number, then regenerate the main document (center reviewer only)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [header_no]
+              properties:
+                header_no: { type: string, maxLength: 50 }
+      responses:
+        '200':
+          description: Header number saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Request' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /requests/{id}/documents:
+    get:
+      tags: [Request documents]
+      summary: List documents of a request (limited by role)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Attached documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Document' }
+    post:
+      tags: [Request documents]
+      summary: Attach a document to a request (student)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [doc_no]
+              properties:
+                doc_no: { type: integer }
+      responses:
+        '201':
+          description: Attached
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /requests/{id}/documents/{doc_id}:
+    put:
+      tags: [Request documents]
+      summary: Replace an attached document (student)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - { name: doc_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_doc_no]
+              properties:
+                new_doc_no: { type: integer }
+      responses:
+        '200':
+          description: Replaced
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Request documents]
+      summary: Detach a document, draft only (student)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - { name: doc_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '204':
+          description: Detached
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /requests/{id}/reviews:
+    get:
+      tags: [Reviews]
+      summary: Review history (limited by role)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Reviews in round order
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Review' }
+    post:
+      tags: [Reviews]
+      summary: Approve or return a request with a comment (reviewer)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewInput' }
+      responses:
+        '201':
+          description: Review recorded
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Review' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /requests/{id}/package:
+    get:
+      tags: [E-doc package]
+      summary: Package information (center reviewer only)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Package information
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Package' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [E-doc package]
+      summary: Regenerate the package manually (center reviewer only)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '202':
+          description: Generation started
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /requests/{id}/package/file:
+    get:
+      tags: [E-doc package]
+      summary: Download the merged PDF (center reviewer only)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The merged PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /requests/{id}/edoc-submission:
+    post:
+      tags: [E-doc package]
+      summary: Record the manual e-doc upload (center reviewer only)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [edoc_ref_no, submitted_at]
+              properties:
+                edoc_ref_no: { type: string }
+                submitted_at: { type: string, format: date-time }
+      responses:
+        '201':
+          description: Recorded
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /requests/{id}/university-result:
+    post:
+      tags: [E-doc package]
+      summary: Record the e-doc approval result (center reviewer only)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result]
+              properties:
+                result: { type: string, enum: [approved, rejected] }
+                note: { type: string }
+      responses:
+        '201':
+          description: Recorded
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /me/notifications:
+    get:
+      tags: [Notifications]
+      summary: List my notifications
+      description: Returned, approved, package ready, result received.
+      responses:
+        '200':
+          description: Notifications, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Notification' }
+
+  /dashboard/summary:
+    get:
+      tags: [Dashboard]
+      summary: Requests waiting at each stage and completed requests (center reviewer only)
+      responses:
+        '200':
+          description: Counts by stage
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: { type: integer }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /dashboard/travellers:
+    get:
+      tags: [Dashboard]
+      summary: Travellers filtered by type, period and country (center reviewer only)
+      parameters:
+        - { name: type, in: query, required: false, schema: { $ref: '#/components/schemas/RequestType' } }
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+        - { name: country, in: query, required: false, schema: { type: string } }
+        - { name: format, in: query, required: false, schema: { type: string, enum: [json, csv], default: json } }
+      responses:
+        '200':
+          description: Traveller list, or a CSV file when format=csv
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Request' }
+            text/csv:
+              schema: { type: string }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+      description: Session cookie issued after CMU Account login.
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    Page:
+      name: page
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+  responses:
+    BadRequest:
+      description: Invalid input
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Not signed in
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Your role is not allowed to do this
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: Not allowed in the current state
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    RequestType:
+      type: string
+      enum: [Conference, Workshop, Short term Exchange, Co-op, Research, Study Visit]
+    User:
+      type: object
+      properties:
+        uid: { type: integer }
+        email: { type: string, format: email }
+        first_name: { type: string }
+        last_name: { type: string }
+        phone_number: { type: string, nullable: true }
+        user_type: { type: string, enum: [student, reviewer] }
+        student_id: { type: string, nullable: true }
+        department_id: { type: integer, nullable: true }
+        created_at: { type: string, format: date-time }
+        verified_at: { type: string, format: date-time, nullable: true }
+    ProfileUpdate:
+      type: object
+      properties:
+        first_name: { type: string }
+        last_name: { type: string }
+        phone_number: { type: string, nullable: true }
+    Reviewer:
+      type: object
+      properties:
+        uid: { type: integer }
+        email: { type: string, format: email }
+        first_name: { type: string }
+        last_name: { type: string }
+        level: { type: string, enum: [department, center] }
+        position: { type: string }
+        account_status: { type: string, enum: [pending, active, suspended] }
+        department_id: { type: integer, nullable: true }
+        center_id: { type: integer, nullable: true }
+        approved_at: { type: string, format: date-time, nullable: true }
+        approved_by: { type: integer, nullable: true }
+    ReviewerCreate:
+      type: object
+      required: [email, first_name, last_name, level, position]
+      description: Exactly one of department_id or center_id must be given, matching level.
+      properties:
+        email: { type: string, format: email }
+        first_name: { type: string }
+        last_name: { type: string }
+        level: { type: string, enum: [department, center] }
+        position: { type: string }
+        department_id: { type: integer }
+        center_id: { type: integer }
+    ReviewerUpdate:
+      type: object
+      properties:
+        level: { type: string, enum: [department, center] }
+        account_status: { type: string, enum: [pending, active, suspended] }
+        department_id: { type: integer, nullable: true }
+        center_id: { type: integer, nullable: true }
+    Faculty:
+      type: object
+      properties:
+        fid: { type: integer }
+        faculty_name: { type: string }
+    Department:
+      type: object
+      properties:
+        did: { type: integer }
+        department_name: { type: string }
+        fid: { type: integer }
+    Center:
+      type: object
+      properties:
+        cid: { type: integer }
+        center_name: { type: string }
+    Document:
+      type: object
+      properties:
+        doc_no: { type: integer }
+        owner_uid: { type: integer }
+        doc_type: { type: string }
+        title: { type: string }
+        upload_date: { type: string, format: date-time }
+    DocumentAccess:
+      type: object
+      properties:
+        reviewer_uid: { type: integer }
+        doc_no: { type: integer }
+        granted_by: { type: integer }
+        granted_at: { type: string, format: date-time }
+    RequestInput:
+      type: object
+      required: [req_type, purpose, country, city, depart_date, return_date]
+      properties:
+        req_type: { $ref: '#/components/schemas/RequestType' }
+        purpose: { type: string }
+        country: { type: string }
+        city: { type: string }
+        depart_date: { type: string, format: date }
+        return_date: { type: string, format: date, description: Must be on or after depart_date }
+        insurance_start: { type: string, format: date, nullable: true }
+        insurance_end: { type: string, format: date, nullable: true }
+    Request:
+      type: object
+      properties:
+        req_id: { type: integer }
+        student_uid: { type: integer }
+        req_type: { $ref: '#/components/schemas/RequestType' }
+        purpose: { type: string }
+        country: { type: string }
+        city: { type: string }
+        depart_date: { type: string, format: date }
+        return_date: { type: string, format: date }
+        duration_days: { type: integer, description: 'Derived from the two dates, not stored' }
+        insurance_start: { type: string, format: date, nullable: true }
+        insurance_end: { type: string, format: date, nullable: true }
+        header_no: { type: string, nullable: true }
+        submit_date: { type: string, format: date-time, nullable: true }
+        status_type: { type: string, description: 'Starts as draft; full list of values to be agreed with the client' }
+        status_update_date: { type: string, format: date-time }
+    RequestDetail:
+      allOf:
+        - $ref: '#/components/schemas/Request'
+        - type: object
+          properties:
+            reviews:
+              type: array
+              items: { $ref: '#/components/schemas/Review' }
+            documents:
+              type: array
+              items: { $ref: '#/components/schemas/Document' }
+    StatusChange:
+      type: object
+      properties:
+        status_type: { type: string }
+        changed_at: { type: string, format: date-time }
+        changed_by: { type: integer, nullable: true }
+    Review:
+      type: object
+      properties:
+        req_id: { type: integer }
+        reviewer_uid: { type: integer }
+        review_no: { type: integer }
+        review_status: { type: string, enum: [pending, approved, returned] }
+        review_date: { type: string, format: date-time, nullable: true }
+        comment: { type: string, nullable: true }
+    ReviewInput:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approved, returned] }
+        comment: { type: string, description: Required when decision is returned }
+    Package:
+      type: object
+      properties:
+        status: { type: string, enum: [none, generating, ready, failed] }
+        generated_at: { type: string, format: date-time, nullable: true }
+        edoc_ref_no: { type: string, nullable: true }
+    Notification:
+      type: object
+      properties:
+        id: { type: integer }
+        req_id: { type: integer }
+        kind: { type: string, enum: [returned, approved, package_ready, result_received] }
+        created_at: { type: string, format: date-time }
