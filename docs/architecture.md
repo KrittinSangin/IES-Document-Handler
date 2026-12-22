@@ -18,10 +18,10 @@ C4Context
 
   System_Ext(cmu, "CMU Account", "Signs users in")
 
-  BiRel_D(student, ies, "Uploads documents / sees status")
-  BiRel_D(dept, ies, "Reviews and approves / sees requests")
-  BiRel_D(center, ies, "Reviews, grants access / downloads package")
-  BiRel_D(center, uni, "Uploads e-doc by hand / gets result")
+  BiRel(student, ies, "Uploads documents / sees status")
+  BiRel(dept, ies, "Reviews and approves / sees requests")
+  BiRel(center, ies, "Reviews, grants access / downloads package")
+  BiRel(center, uni, "Uploads e-doc by hand / gets result")
   Rel_L(ies, mail, "Sends status emails")
   Rel_U(mail, student, "Delivers notification")
   Rel_D(ies, cmu, "Authenticates users via OpenID Connect")
