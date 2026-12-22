@@ -96,7 +96,106 @@ C4Container
 
 ## 4. Data model
 
-To be added: Mermaid erDiagram of the database (see the relational tables).
+```mermaid
+erDiagram
+  USERS ||--o| STUDENT : "is a"
+  USERS ||--o| REVIEWER : "is a"
+  FACULTY ||--o{ DEPARTMENT : has
+  DEPARTMENT ||--o{ STUDENT : "belongs to"
+  DEPARTMENT |o--o{ REVIEWER : "works at"
+  CENTER |o--o{ REVIEWER : "works at"
+  REVIEWER |o--o{ REVIEWER : "approves account"
+  STUDENT ||--o{ REQUEST : creates
+  STUDENT ||--o{ DOCUMENT : owns
+  REQUEST ||--o{ REQUEST_DOCUMENT : "uses"
+  DOCUMENT ||--o{ REQUEST_DOCUMENT : "used in"
+  REQUEST ||--o{ REVIEW : "gets"
+  REVIEWER ||--o{ REVIEW : "writes"
+  REVIEWER ||--o{ CAN_VIEW : "may view"
+  DOCUMENT ||--o{ CAN_VIEW : "viewable by"
+  REVIEWER |o--o{ CAN_VIEW : "grants"
+
+  USERS {
+    int UID PK
+    string Email UK "CMU Account email"
+    string FirstName
+    string LastName
+    string PhoneNumber "optional"
+    string UserType "student or reviewer"
+    timestamp CreatedAt
+    timestamp VerifiedAt "optional"
+  }
+  STUDENT {
+    int UID PK, FK
+    string StudentID UK
+    int DID FK
+  }
+  REVIEWER {
+    int UID PK, FK
+    string Level "department or center"
+    string Position
+    string AccountStatus "pending, active, suspended"
+    timestamp ApprovedAt
+    int ApprovedBy FK "Center reviewer"
+    int DID FK "only if Level = department"
+    int CID FK "only if Level = center"
+  }
+  FACULTY {
+    int FID PK
+    string FacultyName
+  }
+  DEPARTMENT {
+    int DID PK
+    string DepartmentName
+    int FID FK
+  }
+  CENTER {
+    int CID PK
+    string CenterName
+  }
+  REQUEST {
+    int ReqID PK
+    int StudentUID FK
+    string ReqType
+    text Purpose
+    string Country
+    string City
+    date DepartDate
+    date ReturnDate
+    date InsuranceStart
+    date InsuranceEnd
+    string HeaderNo "set by the Center"
+    timestamp SubmitDate "empty while draft"
+    string StatusType
+    timestamp StatusUpdateDate
+  }
+  DOCUMENT {
+    int DocNo PK
+    int OwnerUID FK
+    string DocType
+    string Title
+    timestamp UploadDate
+    string DocPath "key in S3/MinIO"
+  }
+  REQUEST_DOCUMENT {
+    int ReqID PK, FK
+    int DocNo PK, FK
+  }
+  REVIEW {
+    int ReqID PK, FK
+    int ReviewerUID PK, FK
+    int ReviewNo PK "round number"
+    string ReviewStatus "pending, approved, returned"
+    timestamp ReviewDate
+    text Comment "required when returned"
+  }
+  CAN_VIEW {
+    int ReviewerUID PK, FK
+    int DocNo PK, FK
+    int GrantedBy FK "Center reviewer"
+    timestamp GrantedAt
+  }
+```
 
 Schema file: to be added. API: to be added. Figma: to be added.
 
