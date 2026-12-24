@@ -1,19 +1,19 @@
-# ADR-0000: Header
-
-Status: Accepted/Denial
+# ADR-NNNN: <short decision title>
+Status: Proposed | Accepted | Superseded by ADR-NNNN
 Date: YYYY-MM-DD
-Deciders: Architect, DevOps lead, whole team
-Related items: #NN, nfr #NN
-
+Deciders: <roles>
+Related items: #<issue>, NFR #<issue>
+ 
 ## Context
-...
-
+<What problem are we solving? Which forces matter: NFR items,
+client constraints, team skills, cost, time?>
+ 
 ## Decision
-We will use MySQL 8.0 ...
-
+We will <decision>.
+ 
 ## Alternatives considered
-- PostgreSQL: rejected because ...
-
+- <option>: rejected because <reason>.
+ 
 ## Consequences
-Good: ...
-Bad / risks: ...
+Good: <what becomes easier>
+Bad / risks: <what becomes harder, and how we will handle it>
