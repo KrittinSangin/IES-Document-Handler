@@ -1,8 +1,8 @@
 # ADR-0001: Use MySQL for all application data
 
 Status: Accepted
-Date: 2026-12-22
-Deciders: Architect, DevOps lead
+Date: 2026-12-27
+Deciders: Architect, DevOps lead, Backend Developer
 Related items: #25 (PDPA personal data control)
 
 ## Context
@@ -15,13 +15,17 @@ IES stores users, travel requests, reviews and document records. The data is str
  - A returned review needs a comment
  - The return date cannot be before the departure date.
 
+ The system holds personal data such as passport documents, so wrong or half-written records must be impossible, and personal data is kept for about one year. The files themselves are not stored in the database (see the file storage decision); only the object key is kept. The team also has previous experience with MySQL from coursework, and the same database must run on a developer machine, on staging (Docker Compose) and on the university server in production.
+
+ Forces that matter: data integrity (foreign keys and constraints), the PDPA requirement, a simple Docker deployment, easy backup and reset, and the team's existing skills with limited development time.
+
 The system holds personal data such as passport documents, so wrong or half-written records must be impossible, and personal data is kept for about one year. 
 The files themselves are not stored in the database (see the file storage decision); only a path is kept. The team needs a database that runs the same way on a developer machine, on staging (Docker Compose) and on the university server in production.
 
 Forces that matter: data integrity (foreign keys and constraints), the PDPA requirement, a simple Docker deployment, easy backup and reset, and tools the team can use today.
 
 ## Decision
-We will use MySQL 8.0 as the single database for all application data, run as a container in Docker Compose. The schema is in db/schema.sql. Foreign keys and CHECK constraints in the schema enforce the rules above.
+We will use MySQL 8.0 with InnoDB as the database for all application data, run as a container in Docker Compose. The schema is in db/schema.sql. Foreign keys and CHECK constraints in the schema enforce the rules above.
 
 ## Alternatives considered
 - PostgreSQL: rejected because both databases meet our needs and the team already knows MySQL, so switching would add learning time with no benefit for this data model.
