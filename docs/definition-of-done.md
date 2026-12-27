@@ -7,6 +7,6 @@ go back to the Product Backlog and are not shown at the review.
 - [ ] CI passes: build, lint, automated tests
 - [ ] New or changed behaviour has automated tests
 - [ ] Deployed to staging and smoke-tested
-- [ ] Users cannot open others’ requests or files, and attached files stay private 
+- [ ] Users cannot open other's requests or files, and attached files stay private 
 - [ ] Required documentation updated
 - [ ] No secrets, credentials or real personal data committed

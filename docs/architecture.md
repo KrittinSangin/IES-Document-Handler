@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-22 | Version: draft
+Last updated: 2026-12-27 | Version: draft
 
 ## 1. System context (C4 level 1)
 
@@ -50,49 +50,47 @@ C4Container
   Person(center, "International Center reviewer")
 
   System_Boundary(b, "IES – Travel Document System") {
-    Container(web, "Web app", "Next.js", "Pages for students and reviewers")
-    Container(api, "API server", "Express / Elysia / Kotlin (TBD)", "Business rules, roles, request status flow")
-    Container(gen, "E-doc generator", "Background job (TBD)", "Builds the main document and merged package PDF")
-    ContainerDb(db, "Database", "MySQL", "Users, requests, reviews, document records")
-    ContainerDb(files, "File storage", "S3 / MinIO / R2 (TBD)", "Uploaded and generated PDFs")
+    Container(proxy, "Reverse proxy", "Nginx", "One web address for the web app and the API")
+    Container(web, "Web app", "Next.js (TypeScript)", "Pages for students and reviewers")
+    Container(api, "API server", "Express.js (TypeScript)", "Business rules, roles, request status flow, PDF package generation")
+    ContainerDb(db, "Database", "MySQL 8.0 (InnoDB)", "Users, requests, reviews, document records")
+    ContainerDb(files, "File storage", "Cloudflare R2", "Uploaded and generated PDFs (private bucket)")
   }
 
   System_Ext(cmu, "CMU Account", "OpenID Connect login")
   System_Ext(mail, "Email service", "Status emails")
   System_Ext(uni, "University e-doc", "Approves requests")
 
-  Rel(student, web, "Uses", "HTTPS")
-  Rel(dept, web, "Uses", "HTTPS")
-  Rel(center, web, "Uses", "HTTPS")
-  Rel(web, api, "Calls", "HTTPS/JSON (REST)")
-  Rel(web, cmu, "Redirects to login", "HTTPS")
-  Rel(api, cmu, "Verifies login token", "HTTPS")
+  Rel(student, proxy, "Uses", "HTTPS")
+  Rel(dept, proxy, "Uses", "HTTPS")
+  Rel(center, proxy, "Uses", "HTTPS")
+  Rel(proxy, web, "Serves pages", "HTTP")
+  Rel(proxy, api, "Forwards API calls", "HTTP")
+  Rel(web, api, "Calls", "REST (JSON)")
   Rel(api, db, "Reads and writes records", "SQL")
-  Rel(api, files, "Stores and streams PDFs", "HTTPS")
-  Rel(api, gen, "Starts job, gets result", "Queue / call")
-  Rel(gen, db, "Reads data, updates status", "SQL")
-  Rel(gen, files, "Reads files, saves main PDF", "HTTPS")
-  Rel(api, mail, "Sends status emails", "SMTP / API")
+  Rel(api, files, "Stores and streams PDFs", "HTTPS (S3 API)")
+  Rel(api, cmu, "Redirects to login, verifies token", "HTTPS")
+  Rel(api, mail, "Sends status emails", "HTTPS API")
   Rel(center, uni, "Uploads package by hand", "Manual")
 ```
 
 | Container | Technology | Responsibility | Runs on |
 |---|---|---|---|
-| Web app | Next.js | Screens for students and reviewers; redirects to CMU login | Docker container; staging machine, then university server |
-| API server | Express / Elysia / Kotlin (TBD) | REST API, role checks, status flow, audit | Docker container; staging machine, then university server |
-| E-doc generator | TBD (separate container or module of the API server) | Builds the main document and merged PDF package | Docker container; staging machine, then university server |
-| Database | MySQL | Users, requests, reviews, document records | Docker container; staging machine, then university server |
-| File storage | S3 / MinIO / R2 (TBD) | Private PDF storage; only a path is kept in SQL | Docker container (MinIO) or cloud bucket; staging, then university server |
+| Reverse proxy | Nginx | Puts the web app and the API under one web address and handles HTTPS | Docker container; staging machine, then university server |
+| Web app | Next.js (TypeScript) | Screens for students and reviewers; no direct access to the database or files | Docker container; staging machine, then university server |
+| API server | Express.js (TypeScript) | REST API, login with CMU Account, role checks, status flow, audit; also builds the main document and the merged PDF package as a background job | Docker container; staging machine, then university server |
+| Database | MySQL 8.0 (InnoDB) | Users, requests, reviews, document records | Docker container; staging machine, then university server |
+| File storage | Cloudflare R2 | Private PDF storage; only the object key is kept in MySQL | Cloud bucket (not a container) |
 
 ## 3. Deployment
 
 | Deployment question | Our answer |
 |---|---|
-| Where does staging run? | On a team-managed machine (host to be named) using Docker Compose. One `docker-compose.yml` in the repo starts the web app, API server, database and file storage together. |
+| Where does staging run? | On a team-managed machine (host to be named) using Docker Compose. One `docker-compose.yml` in the repo starts the reverse proxy, web app, API server and database. Files are stored in the Cloudflare R2 bucket. |
 | Where will production run for Release 2? | On the university server, using the same Docker images and Compose setup as staging. Access to be confirmed with the client. |
 | How does a merge to main reach staging? | GitHub Actions workflow `.github/workflows/ci.yml`: on every pull request it builds, lints and tests; on merge to main it deploys to staging by connecting over SSH and running `docker compose pull` and `docker compose up -d`. |
-| Where are secrets and config kept? | In a `.env` file on the server, listed in `.gitignore` and never committed. The repo holds only `.env.example` with fake values. The deploy SSH key and server address are stored as GitHub Actions secrets. |
-| How is the database backed up or reset? | A nightly `mysqldump` of the database and a copy of the file storage folder, keeping the last 7 backups. Staging is reset with `docker compose down -v` and a seed script that loads synthetic data. |
+| Where are secrets and config kept? | In a `.env` file on the server, listed in `.gitignore` and never committed. It holds the database password, the R2 access keys and the email service API key. The repo holds only `.env.example` with fake values. The deploy SSH key and server address are stored as GitHub Actions secrets. |
+| How is the database backed up or reset? | A nightly `mysqldump` of the database, keeping the last 7 backups.The R2 bucket is planned to be synced on a schedule to a second location (method to be confirmed by the DevOps lead). Staging is reset with `docker compose down -v` and a seed script that loads synthetic data. |
 
 ## 4. Data model
 
@@ -175,7 +173,7 @@ erDiagram
     string DocType
     string Title
     timestamp UploadDate
-    string DocPath "key in S3/MinIO"
+    string DocPath "object key in R2"
   }
   REQUEST_DOCUMENT {
     int ReqID PK, FK
@@ -197,10 +195,18 @@ erDiagram
   }
 ```
 
-- Schema file: db\schema.sql 
-- API: docs\api\openapi.yaml 
-- Figma: https://www.figma.com/board/8QPIMk2Wb2iJauc58uIXBY/SE-s-Design?node-id=0-1&t=ANAdSiaMueuSzzki-1
+A reviewer has exactly one of DID or CID, matching Level.
+
+- Schema file: [db/schema.sql](../db/schema.sql)
+- API: [docs/api/openapi.yaml](api/openapi.yaml)
+- Figma: https://www.figma.com/board/8QPIMk2Wb2iJauc58uIXBY/SE-s-Design?node-id=0-1
 
 ## 5. Decisions
 
 See docs/adr/ (one ADR per decision).
+
+- ADR-0001: Backend architecture (Express.js with TypeScript)
+- ADR-0002: MySQL with InnoDB
+- ADR-0003: File storage (Cloudflare R2)
+- ADR-0004: Email service (Resend)
+- ADR-0005: Frontend framework (Next.js)
