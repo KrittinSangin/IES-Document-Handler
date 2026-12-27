@@ -1,0 +1,14 @@
+# Environment files (never commit real credentials)
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+logs/
+*.log
+
+# OS and editor artifacts
+.DS_Store
+Thumbs.db

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IES · Service status</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#172844;font:16px system-ui;min-height:100svh;display:grid;place-items:center}
+main{width:min(92vw,460px);background:white;border:1px solid #dfe6ed;border-radius:20px;padding:clamp(22px,6vw,38px);box-shadow:0 12px 40px #1327470a}
+header{font-size:14px;color:#52627a}b{color:#314cca;font-size:20px;margin-right:10px}
+h1{font-size:26px;letter-spacing:-.7px;margin:34px 0 20px}p{display:flex;justify-content:space-between;border-top:1px solid #e4e9ef;padding:14px 0;margin:0}
+strong{font-weight:600;color:#52627a}strong[data-ok=true]{color:#087651}strong[data-ok=false]{color:#ae3819}
+button{font:inherit;font-weight:600;color:white;background:#304ac1;border:none;border-radius:10px;padding:12px;width:100%;cursor:pointer;margin-top:12px}button:disabled{opacity:.65}
+small{display:block;text-align:center;margin-top:14px;color:#53647a}
+</style>
+<main>
+<header><b>IES</b> Travel Document System</header>
+<h1 aria-live="polite">Checking services…</h1>
+<p>Backend API <strong>Checking…</strong></p>
+<p>MySQL <strong>Checking…</strong></p>
+<button type="button">Check again</button>
+<small></small>
+</main>
+<script>
+const [api,db] = document.querySelectorAll('strong');
+const button = document.querySelector('button');
+function setState(el,text,ok){el.textContent=text;el.dataset.ok=ok}
+async function check(){
+  if(button.disabled)return;
+  button.disabled=true;
+  let reachable=false,ready=false;
+  try{
+    const response=await fetch('/api/health',{cache:'no-store',signal:AbortSignal.timeout(4500)});
+    const data=await response.json();
+    ready=response.status===200 && data.status==='ok' && data.database==='connected';
+    reachable=ready || (response.status===503 && data.database==='disconnected');
+  }catch{}
+  setState(api,reachable?'Reachable':'Unavailable',reachable);
+  setState(db,ready?'Connected':reachable?'Disconnected':'Unknown',ready);
+  document.querySelector('h1').textContent=ready?'All systems operational':'Service unavailable';
+  document.querySelector('small').textContent='Last checked '+new Date().toLocaleTimeString();
+  button.disabled=false;
+}
+button.onclick=check;
+check();
+setInterval(check,15000);
+</script>
+</html>
