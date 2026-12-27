@@ -1,0 +1,61 @@
+name: ${PROJECT_NAME}
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: ${PROJECT_NAME}-db
+    restart: always
+    # Use mysql_native_password on the isolated internal Docker network so mysql2
+    # connects cleanly without exposing RSA public-key retrieval over non-TLS.
+    command: ["--default-authentication-plugin=mysql_native_password"]
+    volumes:
+      - ies-db-data:/var/lib/mysql
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    environment:
+      - TZ=Asia/Bangkok
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=${DB_NAME}
+      - MYSQL_USER=${DB_USER}
+      - MYSQL_PASSWORD=${DB_PASSWORD}
+    networks:
+      - ies-net
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysqladmin ping -h 127.0.0.1 -u\"$$MYSQL_USER\" --silent && MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 -u\"$$MYSQL_USER\" -D\"$$MYSQL_DATABASE\" -e 'SELECT 1;' > /dev/null",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  backend:
+    depends_on:
+      db:
+        condition: service_healthy
+    image: ${BACKEND_IMAGE_NAME}
+    container_name: ${PROJECT_NAME}-backend
+    restart: always
+    # Sprint 0 Walking Skeleton: Express serves both / and /api/health on port 3000.
+    # Sprint 1+: move FRONTEND_PORT to the Next.js frontend container and proxy /api/* here.
+    ports:
+      - "${FRONTEND_PORT}:3000"
+    networks:
+      - ies-net
+    environment:
+      - TZ=Asia/Bangkok
+      - PORT=3000
+      - DB_HOST=${PROJECT_NAME}-db
+      - DB_PORT=3306
+      - DB_NAME=${DB_NAME}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+
+volumes:
+  ies-db-data:
+    name: ${PROJECT_NAME}-db-data
+
+networks:
+  ies-net:
+    name: ${PROJECT_NAME}-net
