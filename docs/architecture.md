@@ -50,7 +50,6 @@ C4Container
   Person(center, "International Center reviewer")
 
   System_Boundary(b, "IES – Travel Document System") {
-    Container(proxy, "Reverse proxy", "Nginx", "One web address for the web app and the API")
     Container(web, "Web app", "Next.js (TypeScript)", "Pages for students and reviewers")
     Container(api, "API server", "Express.js (TypeScript)", "Business rules, roles, request status flow, PDF package generation")
     ContainerDb(db, "Database", "MySQL 8.0 (InnoDB)", "Users, requests, reviews, document records")
@@ -61,11 +60,9 @@ C4Container
   System_Ext(mail, "Email service", "Status emails")
   System_Ext(uni, "University e-doc", "Approves requests")
 
-  Rel(student, proxy, "Uses", "HTTPS")
-  Rel(dept, proxy, "Uses", "HTTPS")
-  Rel(center, proxy, "Uses", "HTTPS")
-  Rel(proxy, web, "Serves pages", "HTTP")
-  Rel(proxy, api, "Forwards API calls", "HTTP")
+  Rel(student, web, "Uses", "HTTPS")
+  Rel(dept, web, "Uses", "HTTPS")
+  Rel(center, web, "Uses", "HTTPS")
   Rel(web, api, "Calls", "REST (JSON)")
   Rel(api, db, "Reads and writes records", "SQL")
   Rel(api, files, "Stores and streams PDFs", "HTTPS (S3 API)")
@@ -76,7 +73,6 @@ C4Container
 
 | Container | Technology | Responsibility | Runs on |
 |---|---|---|---|
-| Reverse proxy | Nginx | Puts the web app and the API under one web address and handles HTTPS | Docker container; staging machine, then university server |
 | Web app | Next.js (TypeScript) | Screens for students and reviewers; no direct access to the database or files | Docker container; staging machine, then university server |
 | API server | Express.js (TypeScript) | REST API, login with CMU Account, role checks, status flow, audit; also builds the main document and the merged PDF package as a background job | Docker container; staging machine, then university server |
 | Database | MySQL 8.0 (InnoDB) | Users, requests, reviews, document records | Docker container; staging machine, then university server |
